@@ -1,0 +1,39 @@
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { demoPlaybook } from '../lib/demo-playbook.mjs';
+await mkdir('.qatt', { recursive: true });
+const dir = await mkdtemp(join(process.cwd(), '.qatt', 'api-test-'));
+process.env.QATT_DATA_DIR = dir;
+const { handleApi } = await import('../lib/http.mjs');
+const { readRun } = await import('../lib/store.mjs');
+after(async () => { await rm(dir, { recursive: true, force: true }); });
+const url = 'http://127.0.0.1:3000/api/runs';
+function request(body, origin = 'http://127.0.0.1:3000') { return new Request(url, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+test('API сохраняет плейбук и окружение до постановки в очередь', async () => {
+  const p = demoPlaybook(); const response = await handleApi(request({ playbook: p, variant: 'fixed' }));
+  assert.equal(response.status, 201); const result = await response.json(); const saved = await readRun(result.id);
+  assert.equal(saved.status, 'queued'); assert.deepEqual(saved.playbook, p); assert.equal(saved.environment.basePath, '/demo/fixed');
+  const list = await (await handleApi(new Request(url))).json(); assert.ok(list.some(run => run.id === result.id));
+  assert.equal((await handleApi(new Request(`${url}/${result.id}/cancel`, { method: 'POST', headers: { Origin: 'http://127.0.0.1:3000' } }))).status, 200);
+});
+test('API отвергает чужой origin и невалидные плейбуки', async () => {
+  assert.equal((await handleApi(request(null))).status, 400);
+  assert.equal((await handleApi(request({ playbook: demoPlaybook(), variant: 'fixed' }, 'http://other.test'))).status, 403);
+  for (const playbook of [null, {}, { ...demoPlaybook(), steps: [] }]) assert.equal((await handleApi(request({ playbook, variant: 'fixed' }))).status, 422);
+});
+test('AI не подменяется сценарным движком', async () => {
+  const p = demoPlaybook(); p.execution.engine = 'ai'; p.execution.max_model_calls = 10;
+  const response = await handleApi(request({ playbook: p, variant: 'fixed' }));
+  assert.equal(response.status, 422); assert.match((await response.json()).error, /AI API/);
+});
+test('API не принимает произвольные проекты и неверное окружение', async () => {
+  const p = demoPlaybook(); p.project_id = 'other'; assert.equal((await handleApi(request({ playbook: p, variant: 'fixed' }))).status, 422);
+  assert.equal((await handleApi(request({ playbook: demoPlaybook(), variant: '../../' }))).status, 422);
+});
+test('Артефакты требуют валидный run id и присутствие в манифесте', async () => {
+  assert.equal((await handleApi(new Request(`${url}/unknown/artifacts/result.json`))).status, 404);
+  const result = await (await handleApi(request({ playbook: demoPlaybook(), variant: 'fixed' }))).json();
+  assert.equal((await handleApi(new Request(`${url}/${result.id}/artifacts/result.json`))).status, 404);
+});

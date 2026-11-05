@@ -1,0 +1,86 @@
+# Проект demo-tasks и окружение создаются отдельно.
+# Учебное приложение должно предоставлять указанные подписи элементов.
+schema_version: "1.0"
+id: create-task
+revision: 1
+name: Создание задачи
+goal: Пользователь создаёт задачу и видит её в списке после обновления страницы.
+project_id: demo-tasks
+tags: [e2e, smoke, regression]
+
+inputs:
+  task_title:
+    type: string
+    default: "Задача qatt ${run.id}"
+
+# Учебная версия доступна без авторизации.
+preconditions: []
+
+execution:
+  engine: scripted
+  mode: strict
+  allowed_actions: [navigate, fill, click]
+  max_duration_seconds: 120
+  step_timeout_seconds: 15
+  max_actions: 20
+  max_model_calls: 0
+
+steps:
+  - id: open-tasks
+    intent: Открыть список задач.
+    action:
+      type: navigate
+      path: /tasks
+    checks:
+      - id: tasks-page-visible
+        type: visible
+        target:
+          role: heading
+          name: Задачи
+
+  - id: enter-title
+    intent: Ввести уникальное название новой задачи.
+    action:
+      type: fill
+      target:
+        label: Название задачи
+      value: "${inputs.task_title}"
+    checks:
+      - id: title-entered
+        type: input_value_equals
+        target:
+          label: Название задачи
+        value: "${inputs.task_title}"
+
+  - id: submit-task
+    intent: Сохранить задачу.
+    action:
+      type: click
+      target:
+        role: button
+        name: Создать задачу
+    checks:
+      - id: task-created
+        type: visible
+        target:
+          role: listitem
+          name: "${inputs.task_title}"
+
+  - id: reopen-tasks
+    intent: Повторно открыть страницу и проверить сохранение задачи.
+    action:
+      type: navigate
+      path: /tasks
+    checks:
+      - id: task-persisted
+        type: visible
+        target:
+          role: listitem
+          name: "${inputs.task_title}"
+
+success:
+  required_checks: [task-created, task-persisted]
+
+cleanup:
+  policy: none
+  reason: Учебные задачи сохраняются для показа; окружение сбрасывается отдельно.
