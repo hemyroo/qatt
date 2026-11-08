@@ -1,0 +1,19 @@
+schema_version: '1.0'
+id: roosters-negative-empty-phone
+revision: 1
+name: 'Roosters: пустой телефон не отправляет код'
+project_id: roosters
+goal: 'Проверить, что запрос кода с пустым телефоном остаётся на форме входа'
+tags: [e2e, negative, boundary, guest]
+execution:
+  engine: scripted
+  mode: strict
+  allowed_actions: [navigate, click]
+  max_duration_seconds: 180
+  step_timeout_seconds: 20
+  max_actions: 20
+  max_model_calls: 0
+success:
+  required_checks: [cart-total, phone-requested, phone-still-empty, send-code-disabled, no-order-confirmation]
+# Полный путь до checkout совпадает с roosters-guest-checkout.yaml;
+# последний шаг добавляет проверку пустого телефона.

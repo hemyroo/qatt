@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { validatePlaybook } from '../lib/playbook.mjs';
-import { roostersPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
 test('Плейбук из записи соответствует схеме и опубликованному YAML', async () => {
   const p = roostersPlaybook(); assert.deepEqual(validatePlaybook(p), []);
   assert.deepEqual(parse(await readFile('examples/playbooks/roosters-guest-checkout.yaml', 'utf8')), p);
@@ -26,4 +27,21 @@ test('Сценарий не вводит телефон и не нажимает
   const p = roostersPlaybook(); assert.ok(p.steps.every(s => s.action.type !== 'fill'));
   assert.ok(p.steps.every(s => s.action.target?.name !== 'Отправить код'));
   assert.equal(p.steps.at(-1).action.target.name, 'Оформить');
+});
+test('Негативный сценарий пустого телефона остаётся на форме входа', () => {
+  const p = roostersNegativeAuthPlaybook();
+  assert.deepEqual(validatePlaybook(p), []);
+  assert.deepEqual(parse(readFileSync('examples/playbooks/roosters-negative-empty-phone.yaml', 'utf8')).success, p.success);
+  assert.equal(p.tags.includes('negative'), true);
+  assert.equal(p.steps.at(-1).action.target.name, 'Оформить');
+  assert.ok(p.success.required_checks.includes('phone-still-empty'));
+  assert.ok(p.success.required_checks.includes('send-code-disabled'));
+  assert.ok(p.success.required_checks.includes('no-order-confirmation'));
+});
+test('Сценарий изменения количества проверяет новую сумму корзины', () => {
+  const p = roostersQuantityPlaybook();
+  assert.deepEqual(validatePlaybook(p), []);
+  assert.equal(p.steps.find(s => s.id === 'increase-quantity').action.target.name, '+');
+  assert.ok(p.success.required_checks.includes('quantity-two'));
+  assert.ok(p.success.required_checks.includes('quantity-total'));
 });

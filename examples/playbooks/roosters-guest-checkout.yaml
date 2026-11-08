@@ -108,7 +108,8 @@ steps:
     action:
       type: click
       target:
-        text: Краснополянская, 46б
+        css: .shop-mini-card
+        has_text: Краснополянская, 46б
         scope: *a1
     checks:
       - id: delivery-selected

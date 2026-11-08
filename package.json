@@ -16,7 +16,9 @@
     "local": "node scripts/demo.mjs",
     "demo:seed": "node scripts/seed-demo.mjs",
     "record:roosters": "node scripts/record-roosters.mjs",
-    "run:roosters": "node scripts/run-roosters.mjs"
+    "run:roosters": "node scripts/run-roosters.mjs",
+    "run:roosters:negative": "node scripts/run-roosters-negative.mjs",
+    "run:roosters:quantity": "node scripts/run-roosters-quantity.mjs"
   },
   "keywords": [],
   "type": "commonjs",
