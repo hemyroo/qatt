@@ -22,7 +22,12 @@ process.on('SIGTERM', () => { stopping = true; });
 console.log('qatt worker: готов, очередь —', dataRoot);
 try {
   // No second worker can be running under this lock; interrupted jobs are explicit errors.
-  for (const run of await listRuns()) if (run.status === 'running') { run.status = 'error'; run.message = 'Предыдущий worker завершился во время прогона'; run.finishedAt = new Date().toISOString(); await writeRun(run); }
+  for (const run of await listRuns()) if (run.status === 'running') {
+    let ownerAlive = false;
+    if (Number.isInteger(run.ownerPid) && run.ownerPid > 0) { try { process.kill(run.ownerPid, 0); ownerAlive = true; } catch (error) { ownerAlive = error.code !== 'ESRCH'; } }
+    if (ownerAlive) continue;
+    run.status = 'error'; run.message = 'Предыдущий исполнитель завершился во время прогона'; run.finishedAt = new Date().toISOString(); await writeRun(run);
+  }
   while (!stopping) {
     const next = (await listRuns()).reverse().find(run => run.status === 'queued');
     if (!next) { await new Promise(resolve => setTimeout(resolve, 700)); continue; }

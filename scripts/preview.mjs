@@ -22,9 +22,9 @@ const server = createServer(async (req, res) => {
     const asset = { '/assets/app.js': ['preview-entry.js', 'application/javascript'], '/assets/app.css': ['preview-entry.css', 'text/css'] }[url.pathname];
     if (asset) { res.writeHead(200, { 'Content-Type': asset[1] }); res.end(await readFile(join(output, asset[0]))); return; }
     if (url.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
-    const known = url.pathname === '/' || url.pathname === '/runs' || /^\/demo\/(fixed|buggy)\/tasks$/.test(url.pathname);
+    const known = url.pathname === '/' || url.pathname === '/projects' || url.pathname === '/runs' || /^\/demo\/(fixed|buggy)\/tasks$/.test(url.pathname);
     res.writeHead(known ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>qatt — QA workspace</title><link rel="stylesheet" href="/assets/app.css"></head><body><div id="root"></div><script defer src="/assets/app.js"></script></body></html>');
   } catch (error) { console.error(error); if (!res.headersSent) res.writeHead(500); res.end('Ошибка локального сервера'); }
 });
-server.listen(port, '127.0.0.1', () => console.log(`qatt local preview: http://127.0.0.1:${port}\nОтдельно запустите npm.cmd run worker`));
+server.listen(port, '127.0.0.1', () => console.log(`qatt local preview: http://127.0.0.1:${port}`));

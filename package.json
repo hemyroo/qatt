@@ -1,6 +1,6 @@
 {
   "name": "qatt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AI-стенд для тестирования веб-приложений по плейбукам. Основные пользователи — тестировщики; в дальнейшем — разработчики.",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -9,15 +9,19 @@
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "worker": "node scripts/worker.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:e2e": "node --test tests/e2e/*.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
     "browsers": "node node_modules/playwright/cli.js install chromium",
     "preview:local": "node scripts/preview.mjs",
     "demo": "node scripts/demo.mjs",
-    "demo:seed": "node scripts/seed-demo.mjs"
+    "local": "node scripts/demo.mjs",
+    "demo:seed": "node scripts/seed-demo.mjs",
+    "record:roosters": "node scripts/record-roosters.mjs",
+    "run:roosters": "node scripts/run-roosters.mjs"
   },
   "keywords": [],
   "type": "commonjs",
   "private": true,
+  "engines": { "node": ">=24 <25" },
   "dependencies": {
     "next": "^16.0.0",
     "react": "^19.0.0",

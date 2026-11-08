@@ -1,0 +1,218 @@
+# Основание: запись 06.11.2026. Реальный автопрогон ещё не подтверждён.
+schema_version: "1.0"
+id: roosters-guest-checkout
+revision: 1
+name: "Roosters: корзина гостя и запрос входа"
+project_id: roosters
+goal: Добавить тестовую пиццу с самовывозом, проверить корзину на 225 ₽ и запрос
+  входа после «Оформить».
+notes: "Основание: ручная запись 06.11.2026. Локаторы выведены из записанных
+  элементов; реальный автоматический прогон stage ещё не подтверждён. Среди
+  одноимённых товаров явно выбирается первый в разделе #picca; это позиционная
+  зависимость пилота, а не стабильный SKU. Цены фиксированы по записи. Код не
+  запрашивается, заказ не создаётся."
+tags:
+  - e2e
+  - smoke
+  - guest
+preconditions: []
+execution:
+  engine: scripted
+  mode: strict
+  allowed_actions:
+    - navigate
+    - click
+  max_duration_seconds: 180
+  step_timeout_seconds: 20
+  max_actions: 20
+  max_model_calls: 0
+steps:
+  - id: open-catalog
+    intent: Открыть stage и дождаться каталога пиццы
+    action:
+      type: navigate
+      path: /
+    checks:
+      - id: catalog-ready
+        type: visible
+        target:
+          css: "#picca"
+  - id: close-initial-delivery
+    intent: Закрыть начальный выбор получения, если он открыт
+    optional: true
+    action:
+      type: click
+      target:
+        css: button.dialog__close-btn
+        scope: &a1
+          css: dialog[open]
+          has_text: Выберите тип доставки
+    checks:
+      - id: initial-delivery-closed
+        type: hidden
+        target: *a1
+  - id: dismiss-cookies
+    intent: Закрыть баннер cookies, если он появился
+    optional: true
+    action:
+      type: click
+      target:
+        css: button.cookie-banner__btn
+    checks:
+      - id: cookies-closed
+        type: hidden
+        target:
+          css: button.cookie-banner__btn
+  - id: choose-product
+    intent: Открыть первый тестовый товар в разделе Пицца
+    action:
+      type: click
+      target:
+        css: '#picca img[alt="Тестовый товар"]'
+        index: 0
+    checks:
+      - id: product-price
+        type: visible
+        target: &a2
+          role: button
+          name: В корзину за 225 ₽
+      - id: product-size
+        type: text_contains
+        target:
+          css: body
+        value: Маленькая 24 см
+  - id: request-add
+    intent: Нажать добавление, чтобы выбрать способ получения
+    action:
+      type: click
+      target: *a2
+    checks:
+      - id: delivery-required
+        type: visible
+        target: *a1
+  - id: choose-pickup
+    intent: Выбрать самовывоз
+    action:
+      type: click
+      target:
+        text: Самовывоз
+        scope: *a1
+    checks:
+      - id: pickup-shops
+        type: visible
+        target:
+          text: Краснополянская, 46б
+          scope: *a1
+  - id: choose-shop
+    intent: Выбрать Пиццерию на Жилгородке
+    action:
+      type: click
+      target:
+        text: Краснополянская, 46б
+        scope: *a1
+    checks:
+      - id: delivery-selected
+        type: hidden
+        target: *a1
+      - id: product-returned
+        type: visible
+        target: *a2
+  - id: add-product
+    intent: Добавить выбранную пиццу один раз
+    action:
+      type: click
+      target: *a2
+    checks:
+      - id: cart-link
+        type: visible
+        target:
+          role: link
+          name: В корзине 225 ₽
+  - id: open-cart
+    intent: Открыть корзину и проверить вариант, количество и состав суммы
+    action:
+      type: click
+      target:
+        role: link
+        name: В корзине 225 ₽
+    checks:
+      - id: cart-path
+        type: url_path_equals
+        value: /cart
+      - id: pickup-preserved
+        type: text_contains
+        target:
+          css: body
+        value: Самовывоз Пиццерия на Жилгородке
+      - id: item-present
+        type: text_contains
+        target:
+          css: body
+        value: Тестовый товар
+      - id: size-preserved
+        type: text_contains
+        target:
+          css: body
+        value: Маленькая 24 см
+      - id: sauce-preserved
+        type: text_contains
+        target:
+          css: body
+        value: Фирменный красный соус
+      - id: quantity-one
+        type: text_contains
+        target:
+          css: body
+        value: 1 товар на сумму 225 ₽
+      - id: goods-total
+        type: text_contains
+        target:
+          css: body
+        value: Стоимость товаров 225 ₽
+      - id: packaging
+        type: text_contains
+        target:
+          css: body
+        value: В том числе упаковка (1) 25 ₽
+      - id: delivery-zero
+        type: text_contains
+        target:
+          css: body
+        value: Доставка 0 ₽
+      - id: cart-total
+        type: text_contains
+        target:
+          css: body
+        value: Итого 225 ₽
+  - id: request-checkout
+    intent: Нажать Оформить и остановиться на запросе входа
+    action:
+      type: click
+      target:
+        role: button
+        name: Оформить
+    checks:
+      - id: login-dialog
+        type: visible
+        target:
+          css: dialog[open]
+          has_text: Вход
+      - id: phone-requested
+        type: visible
+        target:
+          css: "dialog[open] #phone"
+      - id: code-button-visible
+        type: visible
+        target:
+          role: button
+          name: Отправить код
+success:
+  required_checks:
+    - cart-path
+    - quantity-one
+    - cart-total
+    - phone-requested
+cleanup:
+  policy: none
+  reason: Заказ не создаётся; изолированная гостевая сессия закрывается. Серверная
+    очистка корзины отдельно не настроена.
