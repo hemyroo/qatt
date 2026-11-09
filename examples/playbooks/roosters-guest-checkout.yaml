@@ -57,12 +57,14 @@ steps:
     action:
       type: click
       target:
-        css: button.cookie-banner__btn
+        role: button
+        name: OK
     checks:
       - id: cookies-closed
         type: hidden
         target:
-          css: button.cookie-banner__btn
+          role: button
+          name: OK
   - id: choose-product
     intent: Открыть первый тестовый товар в разделе Пицца
     action:
