@@ -58,6 +58,9 @@ qatt — внутренняя система тестирования веб-п�
 - [Первый успешный автоматический прогон Roosters](docs/ROOSTERS_FIRST_RUN.md)
 - [Негативный сценарий: пустой телефон](docs/ROOSTERS_NEGATIVE.md)
 - [Проверка количества в корзине](docs/ROOSTERS_QUANTITY.md)
+- [Уменьшение количества в корзине](docs/ROOSTERS_DECREMENT.md)
+- [Наборы Smoke/Regression/Negative](docs/ROOSTERS_SUITES.md)
+- [План авторизации Roosters и OTP](docs/ROOSTERS_AUTH.md)
 - [Ближайшие задачи после v0.2](docs/NEXT_STEPS.md)
 
 Ниже — технические инструкции по запуску и ограничения текущей версии.

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { validatePlaybook } from '../lib/playbook.mjs';
-import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
 test('Плейбук из записи соответствует схеме и опубликованному YAML', async () => {
   const p = roostersPlaybook(); assert.deepEqual(validatePlaybook(p), []);
   assert.deepEqual(parse(await readFile('examples/playbooks/roosters-guest-checkout.yaml', 'utf8')), p);
@@ -44,4 +44,11 @@ test('Сценарий изменения количества проверяе�
   assert.equal(p.steps.find(s => s.id === 'increase-quantity').action.target.name, '+');
   assert.ok(p.success.required_checks.includes('quantity-two'));
   assert.ok(p.success.required_checks.includes('quantity-total'));
+});
+test('Сценарий уменьшения количества возвращает исходную сумму', () => {
+  const p = roostersDecrementPlaybook();
+  assert.deepEqual(validatePlaybook(p), []);
+  assert.equal(p.steps.find(s => s.id === 'decrease-quantity').action.target.name, '-');
+  assert.ok(p.success.required_checks.includes('quantity-one-again'));
+  assert.ok(p.success.required_checks.includes('quantity-total-again'));
 });

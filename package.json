@@ -17,8 +17,11 @@
     "demo:seed": "node scripts/seed-demo.mjs",
     "record:roosters": "node scripts/record-roosters.mjs",
     "run:roosters": "node scripts/run-roosters.mjs",
-    "run:roosters:negative": "node scripts/run-roosters-negative.mjs",
-    "run:roosters:quantity": "node scripts/run-roosters-quantity.mjs"
+    "run:roosters:quantity": "node scripts/run-roosters-quantity.mjs",
+    "run:roosters:decrement": "node scripts/run-roosters-decrement.mjs",
+    "run:roosters:smoke": "node scripts/run-roosters-suite.mjs smoke",
+    "run:roosters:regression": "node scripts/run-roosters-suite.mjs regression",
+    "run:roosters:negative": "node scripts/run-roosters-suite.mjs negative"
   },
   "keywords": [],
   "type": "commonjs",
