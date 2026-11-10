@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { validatePlaybook } from '../lib/playbook.mjs';
-import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersManualAuthPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersRemoveLastItemPlaybook, roostersManualAuthPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
 test('Плейбук из записи соответствует схеме и опубликованному YAML', async () => {
   const p = roostersPlaybook(); assert.deepEqual(validatePlaybook(p), []);
   assert.deepEqual(parse(await readFile('examples/playbooks/roosters-guest-checkout.yaml', 'utf8')), p);
@@ -51,6 +51,17 @@ test('Сценарий уменьшения количества возвращ�
   assert.equal(p.steps.find(s => s.id === 'decrease-quantity').action.target.name, '-');
   assert.ok(p.success.required_checks.includes('quantity-one-again'));
   assert.ok(p.success.required_checks.includes('quantity-total-again'));
+});
+test('Сценарий уменьшения с одного товара проверяет пустую корзину', () => {
+  const p = roostersRemoveLastItemPlaybook();
+  assert.deepEqual(validatePlaybook(p), []);
+  assert.equal(p.id, 'roosters-cart-remove-last-item');
+  assert.equal(p.steps.find(s => s.id === 'remove-last-item-by-decrement').action.target.name, '-');
+  assert.ok(p.success.required_checks.includes('empty-cart-message'));
+  assert.ok(p.success.required_checks.includes('empty-cart-quantity'));
+  assert.ok(p.success.required_checks.includes('empty-cart-total'));
+  assert.equal(p.steps.some(s => s.id === 'request-checkout'), false);
+  assert.equal(p.success.required_checks.includes('phone-requested'), false);
 });
 test('Ручная авторизация требует отдельный checkpoint запроса и завершения OTP', () => {
   const p = roostersManualAuthPlaybook();

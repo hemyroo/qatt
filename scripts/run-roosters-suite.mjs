@@ -1,4 +1,4 @@
-import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersRemoveLastItemPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
 import { ensureWorkspace, getEnvironment, saveEnvironment, closeWorkspace } from '../lib/workspace.mjs';
 import { createRun } from '../lib/store.mjs';
 import { executeRun } from '../lib/runner.mjs';
@@ -10,6 +10,7 @@ const suites = {
     ['guest-checkout', roostersPlaybook],
     ['quantity', roostersQuantityPlaybook],
     ['decrement', roostersDecrementPlaybook],
+    ['remove-last-item', roostersRemoveLastItemPlaybook],
     ['empty-phone', roostersNegativeAuthPlaybook],
   ],
 };

@@ -19,6 +19,7 @@
     "run:roosters": "node scripts/run-roosters.mjs",
     "run:roosters:quantity": "node scripts/run-roosters-quantity.mjs",
     "run:roosters:decrement": "node scripts/run-roosters-decrement.mjs",
+    "run:roosters:remove-last-item": "node scripts/run-roosters-remove-last-item.mjs",
     "run:roosters:manual-auth": "node scripts/run-roosters-manual-auth.mjs",
     "run:roosters:smoke": "node scripts/run-roosters-suite.mjs smoke",
     "run:roosters:regression": "node scripts/run-roosters-suite.mjs regression",
