@@ -7,6 +7,7 @@ import Tasks from '../app/demo/[variant]/tasks/page';
 import '../app/globals.css';
 import '../app/runs.css';
 import '../app/workspace.css';
+import '../app/theme.css';
 const path = location.pathname;
 const variant = path.match(/^\/demo\/(fixed|buggy)\/tasks$/)?.[1];
 const params = Promise.resolve({ variant });

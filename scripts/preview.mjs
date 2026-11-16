@@ -20,7 +20,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(response.status, Object.fromEntries(response.headers.entries())); res.end(Buffer.from(await response.arrayBuffer())); return;
     }
     const asset = { '/assets/app.js': ['preview-entry.js', 'application/javascript'], '/assets/app.css': ['preview-entry.css', 'text/css'] }[url.pathname];
-    if (asset) { res.writeHead(200, { 'Content-Type': asset[1] }); res.end(await readFile(join(output, asset[0]))); return; }
+    if (asset) { res.writeHead(200, { 'Content-Type': asset[1], 'Cache-Control': 'no-store' }); res.end(await readFile(join(output, asset[0]))); return; }
     if (url.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     const known = url.pathname === '/' || url.pathname === '/projects' || url.pathname === '/runs' || /^\/demo\/(fixed|buggy)\/tasks$/.test(url.pathname);
     res.writeHead(known ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

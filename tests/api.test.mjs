@@ -24,10 +24,14 @@ test('API отвергает чужой origin и невалидные плей�
   assert.equal((await handleApi(request({ playbook: demoPlaybook(), variant: 'fixed' }, 'http://other.test'))).status, 403);
   for (const playbook of [null, {}, { ...demoPlaybook(), steps: [] }]) assert.equal((await handleApi(request({ playbook, variant: 'fixed' }))).status, 422);
 });
-test('AI не подменяется сценарным движком', async () => {
+test('Неподдерживаемый движок не создаёт запуск в очереди', async () => {
+  const before = await (await handleApi(new Request(url))).json();
   const p = demoPlaybook(); p.execution.engine = 'ai'; p.execution.max_model_calls = 10;
   const response = await handleApi(request({ playbook: p, variant: 'fixed' }));
-  assert.equal(response.status, 422); assert.match((await response.json()).error, /AI API/);
+  assert.equal(response.status, 422);
+  assert.ok((await response.json()).error);
+  const after = await (await handleApi(new Request(url))).json();
+  assert.equal(after.length, before.length);
 });
 test('API не принимает произвольные проекты и неверное окружение', async () => {
   const p = demoPlaybook(); p.project_id = 'other'; assert.equal((await handleApi(request({ playbook: p, variant: 'fixed' }))).status, 422);

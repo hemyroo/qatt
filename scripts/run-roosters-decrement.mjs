@@ -11,7 +11,6 @@ try {
   const run = await createRun(roostersDecrementPlaybook(), environment, { status: 'running', ownerPid: process.pid });
   console.log('Запускаю проверку уменьшения количества товара в корзине Roosters.');
   console.log('Запуск:', run.id);
-  process.env.QATT_HEADED = '1';
   await executeRun(run);
   console.log('\nРезультат:', run.status, '\n', run.message);
   console.log('Файлы отчёта: .qatt/runs/' + run.id);

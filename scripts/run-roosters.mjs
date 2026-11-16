@@ -12,7 +12,6 @@ try {
   const run = await createRun(roostersPlaybook(), environment, { status: 'running', ownerPid: process.pid });
   console.log('Запускаю автоматическую проверку Roosters. Браузер действует самостоятельно.');
   console.log('Запуск:', run.id);
-  process.env.QATT_HEADED = '1';
   await executeRun(run);
   console.log('\nРезультат:', run.status, '\n', run.message);
   console.log('Файлы отчёта: .qatt/runs/' + run.id);

@@ -1,23 +1,12 @@
-import { roostersPlaybook, roostersNegativeAuthPlaybook, roostersQuantityPlaybook, roostersDecrementPlaybook, roostersRemoveLastItemPlaybook, roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { roostersOrigins } from '../lib/roosters-playbook.mjs';
+import { createRoostersSuite, roostersSuites } from '../lib/roosters-suites.mjs';
 import { ensureWorkspace, getEnvironment, saveEnvironment, closeWorkspace } from '../lib/workspace.mjs';
 import { createRun } from '../lib/store.mjs';
 import { executeRun } from '../lib/runner.mjs';
 
-const suites = {
-  smoke: [['guest-checkout', roostersPlaybook]],
-  negative: [['empty-phone', roostersNegativeAuthPlaybook]],
-  regression: [
-    ['guest-checkout', roostersPlaybook],
-    ['quantity', roostersQuantityPlaybook],
-    ['decrement', roostersDecrementPlaybook],
-    ['remove-last-item', roostersRemoveLastItemPlaybook],
-    ['empty-phone', roostersNegativeAuthPlaybook],
-  ],
-};
-
 const suiteName = process.argv[2] || 'smoke';
-if (!suites[suiteName]) {
-  console.error(`Неизвестный набор: ${suiteName}. Доступны: ${Object.keys(suites).join(', ')}`);
+if (!roostersSuites[suiteName]) {
+  console.error(`Неизвестный набор: ${suiteName}. Доступны: ${Object.keys(roostersSuites).join(', ')}`);
   process.exitCode = 2;
 } else {
   try {
@@ -25,10 +14,9 @@ if (!suites[suiteName]) {
     const existing = getEnvironment('roosters-stage', 'roosters');
     if (existing.baseUrl !== 'https://stage.roosters-dev.ru') throw Error('Адрес roosters-stage изменён. Проверьте окружение перед запуском.');
     const environment = saveEnvironment({ ...existing, allowedOrigins: [...new Set([...existing.allowedOrigins, ...roostersOrigins])] });
-    process.env.QATT_HEADED = '1';
     const results = [];
-    for (const [label, factory] of suites[suiteName]) {
-      const run = await createRun(factory(), environment, { status: 'running', ownerPid: process.pid });
+    for (const { id: label, playbook } of createRoostersSuite(suiteName)) {
+      const run = await createRun(playbook, environment, { status: 'running', ownerPid: process.pid });
       console.log(`\n[${label}] запуск ${run.id}`);
       await executeRun(run);
       results.push({ label, id: run.id, status: run.status });
