@@ -66,8 +66,8 @@ test('Работающий запуск можно отменить', async () =
 });
 test('Конструктор сохраняет сценарий, экспортирует YAML и открывает запуск', async () => {
   const context = await browser.newContext({ acceptDownloads: true }); const page = await context.newPage(); const errors = [];
-  page.on('pageerror', e => errors.push(e.message)); await page.goto(base);
-  await page.getByRole('button', { name: 'Загрузить учебный сценарий', exact: true }).click();
+  page.on('pageerror', e => errors.push(e.message)); await page.goto(base + '/?create=1');
+  await page.getByRole('button', { name: 'Учебный пример', exact: true }).click();
   assert.equal(await page.locator('article.step').count(), 4);
   await page.getByRole('button', { name: /Режим и экспорт/ }).click();
   const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: '↓ Скачать YAML' }).click(); const download = await downloadPromise; assert.equal(download.suggestedFilename(), 'create-task.yaml');
@@ -85,7 +85,7 @@ test('Повреждённый сохранённый черновик не ло
   const context = await browser.newContext(); const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('qatt.playbooks.v1', JSON.stringify([{ id: 'broken', goal: 'Цель', steps: [], tags: 123 }])));
-  await page.goto(base); await page.getByRole('status').filter({ hasText: 'неизвестный формат' }).waitFor();
+  await page.goto(base + '/?create=1'); await page.getByRole('status').filter({ hasText: 'неизвестный формат' }).waitFor();
   await page.getByRole('heading', { name: 'Что проверяем?' }).waitFor(); assert.deepEqual(errors, []); await context.close();
 });
 test('Проект и окружение создаются через интерфейс, а плейбук доступен в другом браузере', async () => {
@@ -134,4 +134,105 @@ test('Заблокированный необходимый сервис даё�
   const response = await fetch(`${base}/api/runs`, { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ playbook: p, environmentId: 'pilot-site-stage' }) });
   assert.equal(response.status, 201); const run = await complete((await response.json()).id);
   assert.equal(run.status, 'inconclusive', run.message); assert.match(run.message, /разрешённых origin/);
+});
+
+test('Все разделы сохраняют навигацию, а назад в браузере возвращает редактор', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 634 } });
+  try {
+    const page = await context.newPage();
+    const links = ['Обзор', 'Проекты', 'Новый сценарий', 'Запуски и отчёты'];
+    for (const [path, active] of [['/', 'Обзор'], ['/projects', 'Проекты'], ['/?create=1', 'Новый сценарий'], ['/runs', 'Запуски и отчёты']]) {
+      await page.goto(base + path);
+      const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+      await nav.getByRole('link', { name: active, exact: true }).and(page.locator('[aria-current="page"]')).waitFor();
+      assert.deepEqual(await nav.getByRole('link').allTextContents(), links);
+      for (const link of await nav.getByRole('link').all()) assert.ok(await link.isVisible());
+    }
+    await page.goto(base);
+    const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+    await nav.getByRole('link', { name: 'Новый сценарий', exact: true }).click();
+    await page.getByLabel('Название сценария', { exact: true }).fill('Черновик при навигации');
+    assert.equal(new URL(page.url()).search, '?create=1');
+    await nav.getByRole('link', { name: 'Обзор', exact: true }).click();
+    assert.equal(new URL(page.url()).search, '');
+    await page.goBack();
+    assert.equal(await page.getByLabel('Название сценария', { exact: true }).inputValue(), 'Черновик при навигации');
+  } finally { await context.close(); }
+});
+
+test('Редактор показывает первое поле на экране 1280×634 даже со старыми черновиками', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 634 } });
+  try {
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('qatt.playbooks.v1', JSON.stringify([{
+      id: 'old-draft', revision: 1, name: 'Старый черновик', goal: 'Проверить страницу', project: 'roosters',
+      tags: 'e2e', preconditions: '', engine: 'scripted', mode: 'strict', duration: 60, actions: 10, steps: [],
+    }])));
+    await page.goto(base + '/?create=1');
+    const field = page.getByLabel('Название сценария', { exact: true });
+    await field.waitFor();
+    const box = await field.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 634, JSON.stringify(box));
+    assert.equal(await page.locator('.legacy-drafts').getAttribute('open'), null);
+    assert.equal(await page.locator('.editor-guide').getAttribute('open'), null);
+    await page.locator('.legacy-drafts > summary').click();
+    await page.getByRole('button', { name: 'Старый черновик', exact: true }).click();
+    assert.equal(await field.inputValue(), 'Старый черновик');
+  } finally { await context.close(); }
+});
+
+test('Пустая история предлагает первый запуск, текст основной ссылки имеет достаточный контраст', async () => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.route('**/api/runs', route => route.fulfill({ json: [] }));
+    await page.goto(base + '/runs');
+    await page.getByRole('heading', { name: 'Запусков пока нет', exact: true }).waitFor();
+    assert.equal(await page.locator('.runs-grid').count(), 0);
+    const cta = page.getByRole('link', { name: 'Создать свой сценарий →', exact: true });
+    const contrast = await cta.evaluate(element => {
+      const style = getComputedStyle(element);
+      const luminance = color => {
+        const channels = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
+          const channel = value / 255;
+          return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+        });
+        return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+      };
+      const ink = luminance(style.color), background = luminance(style.backgroundColor);
+      return (Math.max(ink, background) + .05) / (Math.min(ink, background) + .05);
+    });
+    assert.ok(contrast >= 4.5, `Контраст текста: ${contrast}`);
+    await cta.click();
+    await page.getByRole('heading', { name: 'Что проверяем?', exact: true }).waitFor();
+  } finally { await context.close(); }
+});
+
+test('Страницы и заполненный отчёт не выходят за ширину экрана', async () => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const id = '11111111-1111-4111-8111-111111111111';
+    const run = { id, name: 'Проверка сохранения корзины', status: 'failed', createdAt: new Date().toISOString(), engine: 'scripted', environment: { name: 'Stage' }, artifacts: [], steps: [{ id: 'cart', intent: 'Проверить корзину', status: 'failed', checks: [{ id: 'quantity', status: 'failed', expected: 'Товар остаётся в корзине', actual: 'ДлинноеЗначениеБезПробелов'.repeat(30) }] }] };
+    await page.route('**/api/runs', route => route.fulfill({ json: [run] }));
+    await page.route(`**/api/runs/${id}`, route => route.fulfill({ json: run }));
+    for (const width of [390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: width < 700 ? 844 : 634 });
+      for (const path of ['/', '/?create=1', '/projects', `/runs?id=${id}`]) {
+        await page.goto(base + path);
+        if (path.includes('create')) await page.getByLabel('Название сценария', { exact: true }).waitFor();
+        if (path.startsWith('/runs')) await page.locator('.check-result').waitFor();
+        const size = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: innerWidth }));
+        assert.ok(size.content <= size.viewport, `${path} при ${width}px: ${JSON.stringify(size)}`);
+        const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+        assert.equal(await nav.getByRole('link').count(), 4);
+        for (const link of await nav.getByRole('link').all()) assert.ok(await link.isVisible());
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });

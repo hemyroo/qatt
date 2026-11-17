@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import AppShell from '../components/AppShell';
 import { demoPlaybook } from '../../lib/demo-playbook.mjs';
 
 type Artifact = { name: string; kind: string; url: string };
@@ -23,6 +24,7 @@ export default function Runs() {
   const [variant, setVariant] = useState('buggy');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -40,7 +42,7 @@ export default function Runs() {
         const response = await fetch('/api/runs', { signal: controller.signal });
         const value = await response.json();
         if (!response.ok) throw Error(value.error);
-        if (!disposed) setRuns(value);
+        if (!disposed) { setRuns(value); setLoaded(true); }
         if (selectedId) {
           const resultResponse = await fetch(`/api/runs/${selectedId}`, { signal: controller.signal });
           const data = await resultResponse.json();
@@ -107,16 +109,8 @@ export default function Runs() {
   const suiteFinished = visibleRuns.filter(run => terminal(run.status)).length;
   const images = uniqueImages;
 
-  return <main className="runs-page">
-    <header>
-      <a className="brand" href="/">qatt<span>●</span></a>
-      <nav className="header-links" aria-label="Разделы qatt"><a href="/">Обзор</a>
-        <a href="/projects">Проекты</a><a href="/?create=1">Новый сценарий</a><a href="/runs" aria-current="page">Запуски и отчёты</a>
-      </nav>
-      <span className="badge">ЛОКАЛЬНЫЙ ПИЛОТ</span>
-    </header>
-
-    <div className="page-top"><div><p className="eyebrow">ПРОВЕРКА С ДОКАЗАТЕЛЬСТВАМИ</p><h1>Запуски<span>.</span></h1><p className="subtitle">Следите за выполнением, сравнивайте ожидаемый результат с фактическим и открывайте материалы браузера.</p></div></div>
+  return <AppShell active="runs">
+    <div className="page-top"><div><p className="eyebrow">ПРОВЕРКА С ДОКАЗАТЕЛЬСТВАМИ</p><h1>Запуски<span>.</span></h1><p className="subtitle">Результаты проверок, шаги выполнения и материалы браузера.</p></div><a className="primary" href="/?create=1">Создать свой сценарий →</a></div>
 
     {suiteName && <section className="suite-summary">
       <div><p className="eyebrow">ЗАПУЩЕННЫЙ НАБОР</p><h2>{suiteLabels[suiteName] ?? suiteName}</h2><p>Завершено {suiteFinished} из {suiteIds.length || visibleRuns.length}. Успешно: {suitePassed}.</p></div>
@@ -124,7 +118,9 @@ export default function Runs() {
     </section>}
 
     {message && <p role="status" className="message">{message}</p>}
-    <div className="runs-grid">
+    {loaded && !runs.length && !selectedId && !suiteIds.length ? <section className="runs-empty">
+      <div className="empty-symbol" aria-hidden="true">▶</div><h2>Запусков пока нет</h2><p>Запустите Smoke на странице обзора. Здесь появятся статус проверки, выполненные шаги и материалы браузера.</p><a className="secondary" href="/">Перейти к готовым проверкам →</a>
+    </section> : <div className="runs-grid">
       <section><h3>{suiteIds.length ? 'Проверки этого набора' : 'История запусков'}</h3>
         {!visibleRuns.length && <div className="empty-card">{suiteIds.length ? 'Загружаем запуски набора…' : 'Запусков пока нет. Начните с Smoke на главной странице.'}</div>}
         {visibleRuns.map(run => <button key={run.id} className={`run-card ${run.id === selectedId ? 'active' : ''}`} aria-pressed={run.id === selectedId} onClick={() => { setSelected(null); setSelectedId(run.id); }}>
@@ -144,12 +140,11 @@ export default function Runs() {
           {!!selected.warnings?.length && <div className="validation"><strong>Неполные материалы</strong><ul>{selected.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
         </>}
       </section>
-    </div>
-    <div className="why-panel"><span>i</span><div><strong>Как читать статус</strong><p>«Несоответствие» — проверка нашла различие. «Не удалось проверить» — действие не завершилось, результат неизвестен. Откройте снимки и шаги, прежде чем заводить баг.</p></div></div>
-    <div className="editor-launch"><a className="primary" href="/?create=1">Создать свой сценарий →</a><a className="secondary" href="/">На обзор</a><a className="secondary" href="/projects">Проекты и окружения</a></div>
+    </div>}
+    <details className="status-guide"><summary>Как читать статус проверки</summary><div className="why-panel"><span>i</span><div><strong>Как читать статус</strong><p>«Несоответствие» — проверка нашла различие. «Не удалось проверить» — действие не завершилось, результат неизвестен. Откройте снимки и шаги, прежде чем заводить баг.</p></div></div></details>
     <details className="demo-tools"><summary>Учебная проверка самого qatt</summary><section className="launch-panel">
       <div><h2>Создание и сохранение задачи</h2><p className="help">Учебный пример для проверки qatt: создать задачу, обновить страницу и проверить, сохранилась ли она.</p><div className="badge">PLAYWRIGHT · СЦЕНАРНЫЙ ДВИЖОК · БЕЗ AI</div></div>
       <div><label>Учебное окружение<select value={variant} onChange={event => setVariant(event.target.value)}><option value="buggy">С ошибкой: задача исчезает</option><option value="fixed">Исправленная версия: задача сохраняется</option></select></label><button className="primary" onClick={startDemo} disabled={busy}>{busy ? 'Создаём запуск…' : '▶ Запустить учебную проверку'}</button><a className="demo-link" href={`/demo/${variant}/tasks`} target="_blank" rel="noreferrer">Открыть учебное приложение ↗</a></div>
     </section></details>
-  </main>;
+  </AppShell>;
 }
